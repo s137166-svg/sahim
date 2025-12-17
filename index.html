@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sahim | Smart Bill Splitting</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #020617, #0f172a);
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+.wrapper { text-align: center; }
+
+.logo-text {
+  font-size: 28px;
+  font-weight: bold;
+  color: #38bdf8;
+  margin-bottom: 15px;
+}
+
+.container {
+  background: #1e293b;
+  padding: 25px;
+  border-radius: 18px;
+  width: 100%;
+  max-width: 420px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: none;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: none;
+  background: #38bdf8;
+  cursor: pointer;
+}
+
+.person {
+  display: flex;
+  gap: 5px;
+}
+
+.person input {
+  flex: 1;
+}
+
+.small {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+#payment {
+  display: none;
+  margin-top: 15px;
+  background: #020617;
+  padding: 15px;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+  <div class="logo-text">Sahim</div>
+
+  <div class="container">
+
+    <input type="number" id="bill" placeholder="Bill amount (OMR)">
+
+    <p class="small">Service fee 7% applied automatically</p>
+
+    <!-- AUTO EQUAL SPLIT -->
+    <input 
+      type="number" 
+      id="peopleCount" 
+      placeholder="Number of people (auto split)"
+      oninput="autoSplit()"
+    >
+
+    <div id="autoResult"></div>
+
+    <hr style="margin:15px 0; opacity:0.2">
+
+    <!-- SELF SPLIT -->
+    <div id="people"></div>
+
+    <button onclick="addPerson()">➕ Add Person (Self split)</button>
+    <button onclick="calculate()">Calculate Self Split</button>
+
+    <div id="result"></div>
+
+    <button id="payBtn" onclick="showPayment()" disabled>
+      Proceed to Payment
+    </button>
+
+    <!-- Payment UI -->
+    <div id="payment">
+      <h4>Payment Details</h4>
+      <input placeholder="Card Number">
+      <input placeholder="MM / YY">
+      <input placeholder="CVC">
+      <button onclick="alert('Demo only – connect payment gateway later')">
+        Pay Now
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SERVICE_FEE = 0.07;
+
+/* AUTO EQUAL SPLIT */
+function autoSplit() {
+  let bill = parseFloat(document.getElementById("bill").value);
+  let people = parseInt(document.getElementById("peopleCount").value);
+
+  if (!bill || !people || people <= 0) {
+    document.getElementById("autoResult").innerHTML = "";
+    return;
+  }
+
+  bill += bill * SERVICE_FEE;
+  bill = parseFloat(bill.toFixed(2));
+
+  const share = (bill / people).toFixed(2);
+
+  document.getElementById("autoResult").innerHTML = `
+    <div style="margin-top:10px; background:#020617; padding:10px; border-radius:8px;">
+      Total after fees: <strong>${bill} OMR</strong><br>
+      Each person pays: <strong>${share} OMR</strong>
+    </div>
+  `;
+}
+
+/* SELF SPLIT */
+function addPerson() {
+  const div = document.createElement("div");
+  div.className = "person";
+  div.innerHTML = `
+    <input placeholder="Name">
+    <input type="number" placeholder="Amount (OMR)">
+  `;
+  document.getElementById("people").appendChild(div);
+}
+
+function calculate() {
+  let bill = parseFloat(document.getElementById("bill").value);
+  if (!bill) return;
+
+  bill += bill * SERVICE_FEE;
+  bill = parseFloat(bill.toFixed(2));
+
+  const amounts = [...document.querySelectorAll(".person input:nth-child(2)")]
+    .map(i => parseFloat(i.value) || 0);
+
+  const sum = amounts.reduce((a,b)=>a+b,0).toFixed(2);
+
+  let result = `Total after fees: <strong>${bill} OMR</strong><br>`;
+  result += `Entered total: ${sum} OMR<br>`;
+
+  if (parseFloat(sum) === bill) {
+    result += `<span style="color:#4ade80">✔ Ready for payment</span>`;
+    document.getElementById("payBtn").disabled = false;
+  } else {
+    result += `<span style="color:#f87171">✖ Amounts must equal total</span>`;
+    document.getElementById("payBtn").disabled = true;
+  }
+
+  document.getElementById("result").innerHTML = result;
+}
+
+function showPayment() {
+  document.getElementById("payment").style.display = "block";
+}
+</script>
+
+</body>
+</html>
